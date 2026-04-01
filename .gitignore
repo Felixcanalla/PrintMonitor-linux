@@ -1,0 +1,27 @@
+# Python compilado
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Entorno Virtual (Fundamental ignorarlo)
+venv/
+env/
+ENV/
+
+# Base de Datos local (SQLite)
+db.sqlite3
+db.sqlite3-journal
+
+# Variables de entorno / Secretos
+.env
+local_settings.py
+
+# Archivos de VS Code (opcional pero recomendado)
+.vscode/
+
+# Migraciones (Se recomienda subir las migraciones, pero NO los archivos compilados dentro)
+**/migrations/__pycache__/
+
+# Logs del sistema
+*.log

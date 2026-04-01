@@ -1,0 +1,548 @@
+{% load tz %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Centro de monitoreo de impresoras</title>
+    <meta http-equiv="refresh" content="30">
+    <style>
+        :root {
+            --bg: #f3f6fb;
+            --card: #ffffff;
+            --text: #172033;
+            --muted: #6b7280;
+            --border: #e5e7eb;
+            --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+
+            --green: #16a34a;
+            --green-soft: #eaf8ef;
+
+            --red: #dc2626;
+            --red-soft: #feecec;
+
+            --amber: #d97706;
+            --amber-soft: #fff7e8;
+
+            --blue-soft: #eef4ff;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: linear-gradient(180deg, #f8fafc 0%, var(--bg) 100%);
+            color: var(--text);
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 0 auto;
+            padding: 32px 24px 40px;
+        }
+
+        .topbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .title-wrap h1 {
+            margin: 0;
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            margin: 10px 0 0;
+            color: var(--muted);
+            font-size: 15px;
+        }
+
+        .render-info {
+            margin-top: 6px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .summary-card {
+            background: var(--card);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 18px;
+            padding: 18px 18px 16px;
+            box-shadow: var(--shadow);
+        }
+
+        .summary-card .summary-label {
+            color: var(--muted);
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .summary-card strong {
+            font-size: 34px;
+            line-height: 1;
+            font-weight: 800;
+            display: block;
+        }
+
+        .summary-card.total {
+            background: linear-gradient(135deg, #ffffff 0%, #f8fbff 100%);
+        }
+
+        .summary-card.ok {
+            background: linear-gradient(135deg, #ffffff 0%, #f2fcf5 100%);
+        }
+
+        .summary-card.problem {
+            background: linear-gradient(135deg, #ffffff 0%, #fff4f4 100%);
+        }
+
+        .summary-card.offline {
+            background: linear-gradient(135deg, #ffffff 0%, #fff1f1 100%);
+        }
+
+        .summary-card.toner {
+            background: linear-gradient(135deg, #ffffff 0%, #fffaf0 100%);
+        }
+
+        .filters {
+            background: rgba(255, 255, 255, 0.95);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: var(--shadow);
+            margin-bottom: 26px;
+        }
+
+        .filters form {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .filters label {
+            font-weight: 700;
+            font-size: 15px;
+        }
+
+        select,
+        button,
+        .btn-link {
+            height: 42px;
+            border-radius: 12px;
+            font-size: 14px;
+        }
+
+        select {
+            border: 1px solid var(--border);
+            background: white;
+            padding: 0 14px;
+            min-width: 170px;
+            color: var(--text);
+        }
+
+        button {
+            border: none;
+            background: #111827;
+            color: white;
+            padding: 0 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s ease;
+        }
+
+        button:hover {
+            transform: translateY(-1px);
+            opacity: 0.95;
+        }
+
+        .btn-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 14px;
+            text-decoration: none;
+            color: #374151;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+        }
+
+        .btn-link:hover {
+            background: #e5e7eb;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            position: relative;
+            background: rgba(255, 255, 255, 0.97);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 22px;
+            padding: 22px 22px 18px;
+            box-shadow: var(--shadow);
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 32px rgba(15, 23, 42, 0.12);
+        }
+
+        .card::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 7px;
+            border-radius: 22px 0 0 22px;
+            background: #cbd5e1;
+        }
+
+        .card-ok::before {
+            background: linear-gradient(180deg, #22c55e 0%, #15803d 100%);
+        }
+
+        .card-problem::before {
+            background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+        }
+
+        .card a {
+            text-decoration: none;
+            color: inherit;
+            display: block;
+        }
+
+        .card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 800;
+            letter-spacing: 0.01em;
+        }
+
+        .status-ok {
+            color: var(--green);
+            background: var(--green-soft);
+        }
+
+        .status-problem {
+            color: var(--red);
+            background: var(--red-soft);
+        }
+
+        .printer-name {
+            margin: 4px 0 18px;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+
+        .meta-list {
+            display: grid;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 14px;
+            border-bottom: 1px dashed #eef2f7;
+            padding-bottom: 8px;
+        }
+
+        .meta-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .meta-label {
+            color: var(--muted);
+            font-weight: 700;
+            min-width: 120px;
+        }
+
+        .meta-value {
+            text-align: right;
+            font-weight: 600;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .toner-low {
+            color: var(--amber);
+            background: var(--amber-soft);
+            padding: 3px 8px;
+            border-radius: 999px;
+            display: inline-block;
+            font-weight: 800;
+        }
+
+        .footer-row {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid #eef2f7;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .last-check {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .problem-box {
+            margin-top: 14px;
+            background: #fff5f5;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 14px;
+            padding: 12px 14px;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .problem-box span {
+            display: block;
+            color: #991b1b;
+            margin-bottom: 4px;
+        }
+
+        .printer-type {
+            display: inline-block;
+            background: var(--blue-soft);
+            color: #1d4ed8;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: -4px;
+            margin-bottom: 12px;
+        }
+
+        .empty-state {
+            background: white;
+            border-radius: 18px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            color: var(--muted);
+        }
+
+        @media (max-width: 700px) {
+            .container {
+                padding: 22px 14px 30px;
+            }
+
+            .title-wrap h1 {
+                font-size: 32px;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .meta-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .meta-value {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="topbar">
+            <div class="title-wrap">
+                <h1>Centro de monitoreo de impresoras</h1>
+                <p class="subtitle">Vista general del estado operativo de todas las impresoras</p>
+                <p class="render-info">
+                    Actualización automática cada 30 segundos · Renderizado: {% now "d/m/Y H:i:s" %}
+                </p>
+            </div>
+        </div>
+
+        <div class="summary">
+            <div class="summary-card total">
+                <div class="summary-label">Total</div>
+                <strong>{{ total }}</strong>
+            </div>
+
+            <div class="summary-card ok">
+                <div class="summary-label">Operativas</div>
+                <strong>{{ ok }}</strong>
+            </div>
+
+            <div class="summary-card problem">
+                <div class="summary-label">Con problema</div>
+                <strong>{{ problem }}</strong>
+            </div>
+
+            <div class="summary-card offline">
+                <div class="summary-label">Offline</div>
+                <strong>{{ offline }}</strong>
+            </div>
+
+            <div class="summary-card toner">
+                <div class="summary-label">Tóner &lt; 15%</div>
+                <strong>{{ low_toner }}</strong>
+            </div>
+        </div>
+
+        <div class="filters">
+            <form method="get">
+                <label for="branch">Sucursal</label>
+                <select name="branch" id="branch">
+                    <option value="">Todas</option>
+                    {% for branch in branches %}
+                        <option value="{{ branch.id }}" {% if selected_branch == branch.id|stringformat:"s" %}selected{% endif %}>
+                            {{ branch.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+
+                <button type="submit">Filtrar</button>
+                <a class="btn-link" href="{% url 'dashboard' %}">Limpiar</a>
+            </form>
+        </div>
+
+        <div class="grid">
+            {% for item in data %}
+                <div class="card {% if item.has_problem %}card-problem{% else %}card-ok{% endif %}">
+                    <a href="{% url 'printer_detail' item.printer.id %}">
+                        <div class="card-top">
+                            {% if item.has_problem %}
+                                <span class="status-badge status-problem">Con problema</span>
+                            {% else %}
+                                <span class="status-badge status-ok">Operativa</span>
+                            {% endif %}
+                        </div>
+
+                        <h2 class="printer-name">{{ item.printer.name }}</h2>
+
+                        {% if "zebra" in item.printer.model|lower %}
+                            <div class="printer-type">Zebra · Etiquetas</div>
+                        {% endif %}
+
+                        <div class="meta-list">
+                            <div class="meta-item">
+                                <div class="meta-label">IP</div>
+                                <div class="meta-value">{{ item.printer.ip_address }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Sucursal</div>
+                                <div class="meta-value">{{ item.printer.branch.name|default:"-" }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Modelo</div>
+                                <div class="meta-value">{{ item.printer.model }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Hostname</div>
+                                <div class="meta-value">{{ item.printer.latest_hostname|default:"-" }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Estado técnico</div>
+                                <div class="meta-value">{{ item.printer.current_status|default:"unknown" }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Detalle</div>
+                                <div class="meta-value">{{ item.printer.current_message|default:"-" }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Páginas</div>
+                                <div class="meta-value">{{ item.printer.latest_pages|default:"-" }}</div>
+                            </div>
+
+                            <div class="meta-item">
+                                <div class="meta-label">Tóner</div>
+                                <div class="meta-value">
+                                    {% if item.printer.latest_toner_percent != None %}
+                                        {% if item.printer.latest_toner_percent < 15 %}
+                                            <span class="toner-low">{{ item.printer.latest_toner_percent }}%</span>
+                                        {% else %}
+                                            {{ item.printer.latest_toner_percent }}%
+                                        {% endif %}
+                                    {% else %}
+                                        -
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="footer-row">
+                            <div class="last-check">
+                                Última lectura:
+                                {% if item.printer.last_checked_at %}
+                                    {{ item.printer.last_checked_at|localtime|date:"d/m/Y H:i:s" }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {% if item.has_problem %}
+                            <div class="problem-box">
+                                <span>Atención</span>
+                                {{ item.printer.current_message|default:"Se detectó un problema en la impresora." }}
+                            </div>
+                        {% elif item.has_low_toner %}
+                            <div class="problem-box" style="background:#fff8eb; color:#b45309; border-color:#fcd34d;">
+                                <span style="color:#92400e;">Aviso</span>
+                                Tóner bajo
+                            </div>
+                        {% endif %}
+                    </a>
+                </div>
+            {% empty %}
+                <div class="empty-state">
+                    No hay impresoras para mostrar.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
