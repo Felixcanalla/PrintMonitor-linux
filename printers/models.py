@@ -65,7 +65,7 @@ class PrinterStatus(models.Model):
     zebra_raw_hs = models.TextField(blank=True)
 
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default="unknown")
-    status_message = models.CharField(max_length=255, blank=True)
+    status_message = models.TextField(blank=True)
     checked_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
@@ -76,3 +76,4 @@ class PrinterStatus(models.Model):
             models.Index(fields=["status"]),
             models.Index(fields=["checked_at"]),
         ]
+

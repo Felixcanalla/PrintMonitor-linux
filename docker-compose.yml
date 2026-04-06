@@ -1,0 +1,62 @@
+services:
+  db:
+    image: postgres:16
+    container_name: printmonitor_db
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - printmonitor_net
+
+  web:
+    build: .
+    container_name: printmonitor_web
+    restart: unless-stopped
+    command: /app/entrypoint.sh
+    env_file:
+      - .env
+    depends_on:
+      - db
+    volumes:
+      - static_volume:/app/staticfiles
+    networks:
+      - printmonitor_net
+
+  poller:
+    build: .
+    container_name: printmonitor_poller
+    restart: unless-stopped
+    command: /app/poller.sh
+    env_file:
+      - .env
+    depends_on:
+      - db
+    networks:
+      - printmonitor_net
+
+  nginx:
+    image: nginx:stable-alpine
+    container_name: printmonitor_nginx
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+    volumes:
+      - static_volume:/app/staticfiles
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - printmonitor_net
+
+volumes:
+  postgres_data:
+  static_volume:
+
+networks:
+  printmonitor_net:
